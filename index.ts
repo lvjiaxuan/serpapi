@@ -1,6 +1,8 @@
 import { getJson } from "serpapi";
 import * as ExcelJS from 'exceljs';
 import { Presets, SingleBar } from 'cli-progress'
+import fs from 'node:fs';
+import path from 'node:path';
 
 type OrganicResults = {
   position: number;
@@ -31,7 +33,7 @@ async function fetchOrganicResults(keyword: string, params: Record<string, strin
 
   let organicResults = await main()
 
-  let reTryTimes = config.retryTimes
+  let reTryTimes = +config.retryTimes || 1
   while(--reTryTimes > 0 && !organicResults.find(i => i.link.includes(config.site))) {
     organicResults = [ ...organicResults, ...(await main(organicResults.length)) ].map((i, idx) => {
       i.position = idx + 1
@@ -142,14 +144,25 @@ async function main() {
   
     await Promise.all(promises)
 
+    const now = new Date;
+    ensureDir(path.resolve(`./${config.site}`));
+    await workbook.xlsx.writeFile(`./${config.site}/${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}-${Date.now()}.xlsx`);
   } catch (error: unknown) {
     console.error('log on main：\n', error)
   } finally{
     bar.stop()
-    const now = new Date;
-    workbook.xlsx.writeFile(`./${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}-${ Date.now() }.xlsx`);
   }
 
-  console.log('\n查询完成，结果文件已生成，按两次 ctrl + c 退出...')
+  console.log('\n查询完成，结果文件已生成，建议清空 keywords.txt 文件，避免误操作浪费额度。')
+  console.log('\n按 ctrl + c 退出...')
   await new Promise(resolve => process.stdin.once('data', resolve));
+}
+
+
+function ensureDir(dirPath: string): void {
+	if (fs.existsSync(dirPath)) {
+		return;
+	}
+	ensureDir(path.dirname(dirPath));
+	fs.mkdirSync(dirPath);
 }
