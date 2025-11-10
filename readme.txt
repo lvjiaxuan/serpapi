@@ -23,7 +23,7 @@
 
 {config start}
 {
-  "apiKey": "623cfb694650ef0f17d063184693e5e7780709e22413a4bc1efff61647569e62",
+  "apiKey": "",
   "site": "hiliting.com",
   "retryTimes": 3
 }
